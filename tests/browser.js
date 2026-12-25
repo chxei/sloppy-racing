@@ -69,7 +69,7 @@ async function check(software) {
     )
     assert.deepEqual(
       await page.locator('#art-cars').evaluate((img) => [img.naturalWidth, img.naturalHeight]),
-      [1152, 13 * 288],
+      [1152, 11 * 288],
     )
     await page.evaluate(() => document.fonts.ready)
     await go()
@@ -113,9 +113,29 @@ async function check(software) {
     await click('language')
     await press('1')
     await press('ArrowLeft')
-    await page.selectOption('#variant', '1')
+    assert.match(await page.locator('#title').textContent(), /2020.*Mustang GT350/s)
+    assert.match(await page.locator('#stats').textContent(), /526 hp/)
+    assert.equal(await page.locator('#setup .count').textContent(), '10 / 10')
+    assert.equal(await page.locator('#setup select').count(), 0)
+    await press('ArrowRight')
+    assert.match(await page.locator('#title').textContent(), /MX-5/)
+    await press('ArrowLeft')
+    await press('ArrowLeft')
     await page.selectOption('#box', '1')
-    assert.match(await page.locator('#title').innerText(), /2026/)
+    if (software) {
+      await page.reload()
+      assert.match(await page.locator('#title').textContent(), /CT5-V/)
+      assert.equal(await page.locator('#box').inputValue(), '1')
+      // Check old roster positions, including the two removed entries.
+      for (const [car, title] of [[2, /MX-5/], [3, /Charger/], [11, /2020.*Mustang GT350/s]]) {
+        await page.evaluate((car) => {
+          const key = 'sloppy-racing/1/settings'
+          localStorage[key] = JSON.stringify({ ...JSON.parse(localStorage[key]), car, box: 1 })
+        }, car)
+        await page.reload()
+        assert.match(await page.locator('#title').textContent(), title)
+      }
+    }
     await press('1')
     if (!software) {
       await click('track')

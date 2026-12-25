@@ -1,4 +1,4 @@
-import { cars, clamp } from './cars.js'
+import { cars, clamp, policeCar } from './cars.js'
 import { vehicle, drive, shift, rpmAt, dt } from './physics.js'
 import { tracks, weather } from './tracks.js'
 
@@ -20,7 +20,7 @@ export function race(opts) {
   const actors = racers.slice()
   if (opts.police) {
     for (let i = 0; i < 2; i++) {
-      const cop = vehicle(cars[3], cars[3].boxes[0], i ? track.length * 0.55 : -16, i ? 2 : -2)
+      const cop = vehicle(policeCar, policeCar.boxes[0], i ? track.length * 0.55 : -16, i ? 2 : -2)
       cop.cop = true
       cop.block = !!i
       cop.lane = cop.x

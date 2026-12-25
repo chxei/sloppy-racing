@@ -9,7 +9,7 @@ const bundle = await build({
     resolveDir: process.cwd(),
     contents: `
       import * as T from 'three'
-      import { cars } from './src/cars.js'
+      import { cars, policeCar } from './src/cars.js'
       import { model } from './src/model.js'
       import { dispose } from './src/mesh.js'
       import { reflections, picture } from './src/art.js'
@@ -24,7 +24,7 @@ const bundle = await build({
       const key = new T.DirectionalLight(0xffead6, 2.7)
       key.position.set(-2, 4, 3)
       scene.add(key, new T.HemisphereLight(0xeeeeff, 0x696873, 1.25))
-      for (const [i, c] of [...cars, cars[3]].entries()) {
+      for (const [i, c] of [...cars, policeCar].entries()) {
         const vehicle = model(c, true, i === cars.length)
         vehicle.traverse((part) => { if (part.isSprite) part.visible = false })
         scene.add(vehicle)

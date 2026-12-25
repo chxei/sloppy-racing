@@ -104,7 +104,6 @@ nav,
 #rail,
 #stats,
 .select,
-.pair,
 .weather,
 .tabs,
 .number,
@@ -435,11 +434,7 @@ button[aria-pressed='true'] {
 .tabs button {
   font-size: 0.91em;
 }
-.pair {
-  gap: 0.5em;
-}
-.pair select {
-  width: 100%;
+#box {
   font-size: 0.88em;
 }
 .toggle {

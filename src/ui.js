@@ -1,4 +1,4 @@
-import { garage, cars } from './cars.js'
+import { cars } from './cars.js'
 import { benchmark } from './physics.js'
 import { weather, tracks } from './tracks.js'
 import { profile } from './software.js'
@@ -91,17 +91,11 @@ export function interfaceFor(o) {
   }
   function garageUI(inspect) {
     document.documentElement.lang = o.ka ? 'ka' : 'en'
-    const c = cars[o.car],
-      b = c.boxes[o.box],
-      n = Math.min(10, o.car)
+    const n = o.car,
+      c = cars[n],
+      b = c.boxes[o.box]
     const power =
-      c.id === 'nc'
-        ? '400 WHP'
-        : c.roof === 'pony'
-          ? o.car === 10
-            ? '526 hp'
-            : '810 hp'
-          : Math.round(c.ps) + ' PS'
+      c.id === 'nc' ? '400 WHP' : c.id === 'voodoo' ? '526 hp' : Math.round(c.ps) + ' PS'
     const speed = (c.top || miataTop) + ' ' + t('km/h', 'კმ/სთ')
     const zero = (c.id === 'nc' ? miataZero.toFixed(1) : c.zero) + ' ' + t('s', 'წმ')
     const volume = t('Sound', 'ხმა')
@@ -115,20 +109,18 @@ export function interfaceFor(o) {
     $('inspection').hidden = !inspect
     const buttons = `<div class="meta">${button('inspect', inspect ? t('Back', 'უკან') : t('Inspect', 'დათვალიერება'), icon('inspect') + (inspect ? t('Back', 'უკან') : t('Inspect', 'დათვალიერება')) + ' <kbd>V</kbd>')}
       ${button('preview', t('Engine sound', 'ძრავის ხმა'), icon('preview') + t('Rev engine', 'ძრავის ხმა'))}</div>`
-    const engineFamily = [
-      'K-series',
-      'Tipo F120',
-      'F136',
-      'HEMI',
-      'M156',
-      'S85',
-      'MDH.NA',
-      'Viper',
-      'B58',
-      'LT4',
-      'Voodoo',
-      'Coyote',
-    ][o.car]
+    const engineFamily = {
+      nc: 'K-series',
+      f40: 'Tipo F120',
+      srt: 'HEMI',
+      c63: 'M156',
+      m5: 'S85',
+      gt2: 'MDH.NA',
+      acr: 'Viper',
+      gr: 'B58',
+      ct5: 'LT4',
+      voodoo: 'Voodoo',
+    }[c.id]
     const induction = {
       NA: t('Naturally aspirated', 'ატმოსფერული'),
       TT: t('Twin turbo', 'ორი ტურბო'),
@@ -182,10 +174,10 @@ export function interfaceFor(o) {
       )
       .join('')
     const count = innerWidth <= 600 ? 3 : 5
-    const first = Math.max(0, Math.min(n - Math.floor(count / 2), garage.length - count))
+    const first = Math.max(0, Math.min(n - Math.floor(count / 2), cars.length - count))
     $('rail').innerHTML =
       button('prev', t('Previous car', 'წინა მანქანა'), icon('prev'), 'class="arrow"') +
-      garage
+      cars
         .slice(first, first + count)
         .map((car, i) =>
           button(
@@ -199,17 +191,16 @@ export function interfaceFor(o) {
       button('next', t('Next car', 'შემდეგი მანქანა'), icon('next'), 'class="arrow"')
     document
       .querySelectorAll('.card canvas')
-      .forEach((cv, i) => profile(cv.getContext('2d'), garage[first + i]))
+      .forEach((cv, i) => profile(cv.getContext('2d'), cars[first + i]))
     const trans = t('Transmission', 'გადაცემათა კოლოფი')
     const track = tracks[o.track]
     $('setup').innerHTML =
-      `<div class="row"><h2>${t('Race setup', 'რბოლის პარამეტრები')}</h2><div class="count"><strong>${pad(n + 1)}</strong> / 11</div></div>
+      `<div class="row"><h2>${t('Race setup', 'რბოლის პარამეტრები')}</h2><div class="count"><strong>${pad(n + 1)}</strong> / ${cars.length}</div></div>
       <button class="track" data-act="track"><canvas id="trackArt" width="800" height="240"></canvas><div>
       <small>${t('Track', 'ტრასა')} &nbsp; 0${o.track + 1} / 02</small><h3>${names()[o.track]}</h3>
       <small>${(track.length / 1000).toFixed(1)} ${t('km', 'კმ')} &nbsp; · &nbsp; ${track.turns.length} ${t('turns', 'მოსახვევი')}</small></div>${icon('next')}</button>
       ${climateRow()}
-      <div class="divider"><div class="row"><span class="small">${trans}</span><div class="pair">
-      ${n === 10 ? options('variant', 'GT350', ['2020', '2026'], o.car - 10) : ''}
+      <div class="divider"><div class="row"><span class="small">${trans}</span>
       ${
         c.boxes.length > 1
           ? options(
@@ -219,7 +210,7 @@ export function interfaceFor(o) {
               o.box,
             )
           : `<b>${b.label}</b>`
-      }</div></div>
+      }</div>
       <div class="tabs"><button data-act="auto" aria-pressed="${!o.manual}">${t('Automatic', 'ავტომატური')}</button>
       <button data-act="manual" aria-pressed="${o.manual}">${t('Manual', 'მექანიკური')}</button></div></div>
       <div class="divider">${toggle('nitro', t('Nitro', 'ნიტრო'))}${toggle('police', t('Police pursuit', 'პოლიციის დევნა'))}</div>

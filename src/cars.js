@@ -1,7 +1,7 @@
 // SI units throughout, except RPM, metric PS and the catalog's km/h figures.
 // Nominal peak power sets the high-RPM end of the torque curve.
 function box(type, final, ...ratios) {
-  const seconds = { MT: 0.39, AT: 0.29, SMG: 0.18, MCT: 0.14, DCT: 0.09, PDK: 0.08 }[type]
+  const seconds = { MT: 0.39, AT: 0.29, SMG: 0.18, MCT: 0.14, PDK: 0.08 }[type]
   return { type, final, ratios, seconds, label: ratios.length + ' ' + type }
 }
 const mt = (...r) => box('MT', ...r),
@@ -88,19 +88,6 @@ export const cars = [
     [1.07, 1.05, 1.02, 0.68],
     [mt(2.9, 2.769, 1.722, 1.227, 0.96, 0.767)],
     ['wedge', 'quad', 2, 3],
-  ),
-  spec(
-    '458',
-    'Ferrari',
-    '458 Italia',
-    2011,
-    0xf9bd16,
-    [4.5, 'V8', 'NA', 570, 540, 6000, 9000, 9000, 1050, 0, 1.05],
-    [3.4, 326, 0.7],
-    [1485, 2.65, 4.53, 1.94, 1.21, 0.344],
-    [1.1, 1.18, 1.16, 0.85],
-    [box('DCT', 5.14, 3.077, 2.185, 1.626, 1.286, 1.029, 0.839, 0.693)],
-    ['mid', 'round', 0, 3],
   ),
   spec(
     'srt',
@@ -212,22 +199,8 @@ export const cars = [
     [mt(3.73, 3.253, 2.233, 1.611, 1.243, 1, 0.629)],
     ['pony', 'triple', 1, 4],
   ),
-  spec(
-    'shelby',
-    'Shelby',
-    'Mustang GT350',
-    2026,
-    0xeeeeec,
-    [5, 'V8', 'SC', 821.2, 850, 4900, 7400, 7500, 820, 0.075, 0.5],
-    [3.7, 325, 0.84],
-    [1780, 2.72, 4.81, 1.92, 1.4, 0.35],
-    [1.01, 1.14, 1.17, 0.83],
-    [mt(3.73, 3.237, 2.104, 1.422, 1, 0.814, 0.622), ten(3.55)],
-    ['pony', 'triple', 1, 4],
-  ),
 ]
-// The two GT350 powertrains share the last card.
-export const garage = cars.slice(0, 11)
+export const policeCar = cars.find((c) => c.id === 'srt')
 export const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(x, b))
 export const mix = (a, b, t) => a + (b - a) * t
 export function torque(c, rpm) {

@@ -11,7 +11,7 @@ Open [docs/index.html](docs/index.html) directly in Chrome. On GitHub, download 
 - **Coastal Highway** runs 5.4 km through 19 corners, two tunnels and two bridges.
 - **Alpine Mountain Pass** runs 6 km through 27 corners with steep climbs, switchbacks and viaducts.
 - Five rivals join every race. Select the track by clicking its picture. Pick the weather, gearbox where offered, shift mode, nitro and police independently.
-- The garage has 11 cards. The last card switches between the 2020 Ford and the 2026 Shelby. See [vehicle data and calibration](VEHICLES.md) for sources, estimates and measured simulation results.
+- The garage has 10 cars and 13 drivetrain configurations. See [vehicle data and calibration](VEHICLES.md) for sources, estimates and measured simulation results.
 
 ### Controls
 
@@ -39,7 +39,7 @@ Bindings use physical key locations on English and Georgian keyboards. Use Tab a
 
 **Nitro and police.** A full tank lasts five seconds. Releasing boost allows recharge after a delay. Drifting accelerates recharge. Patrols pursue and intercept without counting in the six-car standings. Being immobilized near a patrol for 2.5 seconds after the opening four seconds adds five seconds and triggers a recovery.
 
-**Records.** The results screen reports three sector splits, previous best and finishing order. Settings and best times use browser localStorage, separated by vehicle variant, track, gearbox, shift control, weather, nitro and pursuit. Changing weather after launch creates a mixed-weather run. Each location and browser profile can have separate records. Chrome can isolate local files by path. Moving the HTML or clearing browser data may make old records unavailable.
+**Records.** The results screen reports three sector splits, previous best and finishing order. Settings and best times use browser localStorage, separated by car, track, gearbox, shift control, weather, nitro and pursuit. Changing weather after launch creates a mixed-weather run. Each location and browser profile can have separate records. Chrome can isolate local files by path. Moving the HTML or clearing browser data may make old records unavailable.
 
 ## Development
 
@@ -57,7 +57,7 @@ node tests/visual.js
 
 - **Build** bundles JavaScript with esbuild and embeds styles, WOFF2 fonts, WebP images and the third-party notices in the standalone HTML. After changing car models or their order, run `node scripts/sprites.js` before `npm run build` to refresh the garage cards and Canvas 2D sprites. The [scenery art notes](assets/README.md) cover the six background and material images.
 - **Unit and regression checks** cover acceleration, top speed, shift safety, drifting, stopping distances, boost, contact, police recovery, record keys and scenery clearance.
-- **Race matrix** runs 16 drivetrains × 2 courses × 5 starting conditions × 2 shift modes × 2 nitro states × 2 police states. The driver supplies explicit gear inputs in manual mode. Every entrant must finish all three sectors within 480 simulated seconds. These accelerated races exercise simulation logic without drawing frames.
+- **Race matrix** runs 13 drivetrains × 2 courses × 5 starting conditions × 2 shift modes × 2 nitro states × 2 police states. The driver supplies explicit gear inputs in manual mode. Every entrant must finish all three sectors within 480 simulated seconds. These accelerated races exercise simulation logic without drawing frames.
 - **Browser checks** use Playwright Chromium to run the actual build in WebGL 2 and forced Canvas 2D with networking disabled. The checks cover engine signal, language and keyboard input, menus, starting and driving, live settings, resolution changes and a complete fallback race with persistence. They also serve the page from a mocked static project path. The test controls the animation clock and does not measure GPU frame rate.
 - **Visual checks** capture ten course viewpoints across both tracks and all five weather settings. Browser and viewpoint screenshots go into ignored `test-results/`.
 

@@ -105,7 +105,7 @@ export function model(c, detail = true, cop = false) {
     lens = paint(0x9e0219, 0.34, 0.24)
   const open = c.roof === 'open',
     sedan = c.roof === 'saloon',
-    mid = ['wedge', 'mid'].includes(c.roof)
+    mid = c.roof === 'wedge'
   const height = h * (open ? 0.625 : mid ? 0.68 : 0.66)
   const front = -c.base / 2,
     rear = c.base / 2
@@ -403,10 +403,10 @@ export function model(c, detail = true, cop = false) {
       0.198 + v * 0.138,
       -l - 0.076 + u * 0.044,
     ])
-    if (['oval', 'quad', 'round'].includes(c.tail)) {
+    if (c.tail === 'oval' || c.tail === 'quad') {
       if (open) ball(body, lens, x * 0.583, lampY, l + 0.024, 0.232, 0.098, 0.054).rotation.z = 0.08 * s
-      for (const f of c.tail === 'round' ? [0.636] : [0.489, 0.695]) {
-        const rad = c.tail === 'round' ? 0.112 : open ? 0.07 : 0.091
+      for (const f of [0.489, 0.695]) {
+        const rad = open ? 0.07 : 0.091
         const z = l + (open ? 0.069 : 0.084)
         ball(body, dark, x * f, lampY, z - 0.013, rad, rad, 0.028)
         mesh(body, new T.TorusGeometry(rad * 0.76, 0.012, 8, 36), red, x * f, lampY, z + 0.015)
@@ -438,7 +438,7 @@ export function model(c, detail = true, cop = false) {
     }
     block(body, red, x * 0.664, 0.347, l + 0.052, 0.118, 0.021, 0.017)
     if (c.roof === 'pony' || c.id === 'acr') {
-      const stripe = c.id === 'shelby' ? dark : c.id === 'acr' ? red : white
+      const stripe = c.id === 'acr' ? red : white
       for (const [a, b] of [
         [-l, start - 0.06],
         [end, l],

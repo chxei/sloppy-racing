@@ -10,7 +10,8 @@ const source = `
   import {cars} from './src/cars.js'
   const gl=renderer(document.querySelector('canvas'))
   let r
-  window.shot=([track,weather,s,car])=>{
+  window.shot=([track,weather,s,id])=>{
+    const car=cars.findIndex(c=>c.id===id)
     if(r?.opts.track!==track || r.opts.car!==car)r=race({track,weather,box:0,car,police:true})
     r.opts.weather=weather
     r.player.s=s
@@ -38,16 +39,16 @@ try {
   )
   await page.addScriptTag({ content: bundle.outputFiles[0].text })
   for (const [label, args] of Object.entries({
-    coastline: [0, 0, 150, 0],
-    village: [0, 1, 589, 1],
-    bridge: [0, 0, 2020, 1],
-    tunnel: [0, 3, 1750, 1],
-    forest: [1, 0, 212, 6],
-    viaduct: [1, 0, 1880, 6],
-    pass: [1, 4, 1853, 6],
-    rain: [1, 2, 3920, 6],
-    snowfall: [1, 4, 248, 6],
-    finish: [1, 1, 5974, 6],
+    coastline: [0, 0, 150, 'nc'],
+    village: [0, 1, 589, 'f40'],
+    bridge: [0, 0, 2020, 'f40'],
+    tunnel: [0, 3, 1750, 'f40'],
+    forest: [1, 0, 212, 'gt2'],
+    viaduct: [1, 0, 1880, 'gt2'],
+    pass: [1, 4, 1853, 'gt2'],
+    rain: [1, 2, 3920, 'gt2'],
+    snowfall: [1, 4, 248, 'gt2'],
+    finish: [1, 1, 5974, 'gt2'],
   })) {
     assert.equal(await page.evaluate((args) => window.shot(args), args), 'WebGL 2')
     await page.screenshot({ path: 'test-results/' + label + '.png' })

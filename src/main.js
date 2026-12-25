@@ -41,8 +41,11 @@ const o = {
 }
 const old = load('settings')
 for (const key of Object.keys(o)) if (typeof old?.[key] === typeof o[key]) o[key] = old[key]
+// Older saves used roster positions. Both Mustang slots now select the 2020 model.
+const legacyCars = ['nc', 'f40', null, 'srt', 'c63', 'm5', 'gt2', 'acr', 'gr', 'ct5', 'voodoo', 'voodoo']
+const savedCar = typeof old?.car === 'number' ? legacyCars[old.car] : old?.car
+o.car = Math.max(0, cars.findIndex((c) => c.id === savedCar))
 for (const [key, max] of Object.entries({
-  car: cars.length - 1,
   track: 1,
   quality: 2,
   weather: 4,
@@ -50,6 +53,9 @@ for (const [key, max] of Object.entries({
 }))
   o[key] = clamp(Math.round(o[key]), 0, max)
 if (!cars[o.car].boxes[o.box]) o.box = 0
+function saveSettings() {
+  save('settings', { ...o, car: cars[o.car].id })
+}
 const { t, garageUI, modal } = interfaceFor(o)
 const canvas = $('render'),
   hud = $('hud'),
@@ -79,7 +85,7 @@ function garage() {
 function select(n) {
   audio.stop()
   preview = 0
-  o.car = (n + 11) % 11
+  o.car = (n + cars.length) % cars.length
   o.box = 0
   Object.assign(view, initialView)
 }
@@ -154,7 +160,7 @@ function action(key) {
     if (!o.sound) {
       o.sound = true
       garage()
-      save('settings', o)
+      saveSettings()
     }
     if (preview > performance.now()) {
       audio.stop()
@@ -167,7 +173,7 @@ function action(key) {
     return
   }
   if (key.startsWith('car')) select(+key.slice(3))
-  if (key === 'next' || key === 'prev') select(Math.min(o.car, 10) + (key === 'next' ? 1 : -1))
+  if (key === 'next' || key === 'prev') select(o.car + (key === 'next' ? 1 : -1))
   if (key === 'inspect') {
     view.inspect = !view.inspect
     Object.assign(view, initialView)
@@ -184,7 +190,7 @@ function action(key) {
     audio.stop()
     preview = 0
   }
-  save('settings', o)
+  saveSettings()
   document.documentElement.lang = o.ka ? 'ka' : 'en'
   if (!r) garage()
   if (screen && screen !== 'result') modal(screen, r)
@@ -199,13 +205,9 @@ document.addEventListener('click', (e) => {
 })
 document.addEventListener('input', (e) => {
   const { id, value } = e.target
-  if (!['quality', 'box', 'variant', 'volume'].includes(id)) return
-  if (id === 'variant') {
-    o.car = 10 + Number(value)
-    o.box = 0
-    audio.stop()
-  } else o[id] = Number(value)
-  save('settings', o)
+  if (!['quality', 'box', 'volume'].includes(id)) return
+  o[id] = Number(value)
+  saveSettings()
   if (!r && !screen) {
     garage()
     $(id)?.focus()

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { cars, garage, torque } from '../src/cars.js'
+import { cars, torque } from '../src/cars.js'
 import { tracks, weather, corner } from '../src/tracks.js'
 import { benchmark, vehicle, drive, shift, dt, rpmAt } from '../src/physics.js'
 import { race, recordKey, contact, step, setWeather, testDriver, standings } from '../src/race.js'
@@ -10,10 +10,12 @@ function run(a, seconds, u = gas, manual = false, grip = 1) {
   for (let i = 0; i < seconds / dt; i++) drive(a, u, manual, true, undefined, grip)
 }
 
-test('11 garage entries, two GT350 variants and 16 configurations', () => {
-  assert.equal(garage.length, 11)
-  assert.equal(cars.length, 12)
-  assert.equal(cars.flatMap((c) => c.boxes).length, 16)
+test('10 garage cars and 13 drivetrain configurations', () => {
+  assert.deepEqual(
+    cars.map((c) => c.id),
+    ['nc', 'f40', 'srt', 'c63', 'm5', 'gt2', 'acr', 'gr', 'ct5', 'voodoo'],
+  )
+  assert.equal(cars.flatMap((c) => c.boxes).length, 13)
   for (const c of cars) {
     assert.equal(torque(c, c.peak), c.nm)
     assert(Math.abs((torque(c, c.rated) * c.rated) / 7023 - c.ps) < 0.01)
@@ -47,7 +49,7 @@ test('manual limiter, power cut, rev matching and unsafe shift rejection', () =>
   assert(shift(a, -1))
   run(a, 0.21, gas, true)
   assert(a.rpm > rpm)
-  const b = vehicle(cars[2])
+  const b = vehicle(cars.find((c) => c.id === 'gt2'))
   run(b, 10)
   assert(b.gear >= 3)
   run(b, 6, { ...gas, brake: 1 })
@@ -95,6 +97,7 @@ test('collision separates vehicles, cops recover an immobilized player, mixed ra
   const r = race({ ...opts, police: true }),
     a = r.player,
     b = r.actors[6]
+  assert.equal(b.c.id, 'srt')
   b.x = a.x
   b.s = a.s
   assert(contact(a, b))
