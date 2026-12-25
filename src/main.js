@@ -58,7 +58,8 @@ const graphics = renderer(canvas),
   audio = sound(),
   drawHUD = instruments(hud, t)
 const keys = new Set(),
-  view = { inspect: false, angle: -0.98, elev: 0.016, zoom: 1 }
+  initialView = { angle: -0.87, elev: 0.016, zoom: 1 },
+  view = { inspect: false, ...initialView }
 let r = null,
   count = 0,
   screen = '',
@@ -80,7 +81,7 @@ function select(n) {
   preview = 0
   o.car = (n + 11) % 11
   o.box = 0
-  Object.assign(view, { angle: -0.98, elev: 0.016, zoom: 1 })
+  Object.assign(view, initialView)
 }
 function show(type) {
   keys.clear()
@@ -169,7 +170,7 @@ function action(key) {
   if (key === 'next' || key === 'prev') select(Math.min(o.car, 10) + (key === 'next' ? 1 : -1))
   if (key === 'inspect') {
     view.inspect = !view.inspect
-    Object.assign(view, { zoom: 1, elev: 0.016, angle: -0.98 })
+    Object.assign(view, initialView)
   }
   if (key === 'track') o.track = 1 - o.track
   if (key === 'manual' || key === 'auto') o.manual = key === 'manual'

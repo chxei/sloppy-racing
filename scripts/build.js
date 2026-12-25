@@ -1,3 +1,4 @@
+import { images } from './assets.js'
 import { build } from 'esbuild'
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 const read = (p) => readFileSync(p, 'utf8')
@@ -34,13 +35,15 @@ const result = await build({
   write: false,
   minify: true,
   format: 'iife',
+  banner: { js: 'addEventListener("load", () => {' },
+  footer: { js: '})' },
   target: 'chrome120',
 })
 const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>sloppy racing</title><link rel="icon" href="data:,">
 <style>${faces}${read('src/style.css')}</style></head>
-<body>${read('src/layout.html')}<script>${result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')}</script>
+<body>${images()}${read('src/layout.html')}<script>${result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')}</script>
 <!-- ${licenses.replaceAll('--', '—')} --></body></html>`
 mkdirSync('docs', { recursive: true })
 writeFileSync('docs/index.html', html)

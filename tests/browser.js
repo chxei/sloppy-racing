@@ -62,6 +62,15 @@ async function check(software) {
     const snap = async (name) =>
       page.screenshot({ path: `test-results/${software ? 'canvas' : 'webgl'}-${name}.png` })
     await page.goto(url)
+    assert(
+      await page
+        .locator('img[id^=art-]')
+        .evaluateAll((art) => art.length > 0 && art.every((img) => img.naturalWidth > 0)),
+    )
+    assert.deepEqual(
+      await page.locator('#art-cars').evaluate((img) => [img.naturalWidth, img.naturalHeight]),
+      [1152, 13 * 288],
+    )
     await page.evaluate(() => document.fonts.ready)
     await go()
     assert.equal(await page.title(), 'sloppy racing')
@@ -127,6 +136,10 @@ async function check(software) {
     await page.keyboard.down('Shift')
     await go(2)
     await snap('race')
+    if (!software) {
+      const width = await page.locator('#render').evaluate((canvas) => canvas.width)
+      assert(width >= Math.floor(1280 * 0.72) && width < 1280)
+    }
     await page.keyboard.up('Shift')
     await press('g')
     await page.selectOption('#quality', '0')
@@ -144,12 +157,19 @@ async function check(software) {
     await go()
     assert(!(await page.locator('dialog').isVisible()))
     await snap('rain')
+    if (!software) {
+      await press('g')
+      await page.selectOption('#quality', '1')
+      await press('Escape')
+      await go()
+    }
     await press('p')
     await click('restart')
     await go()
     await press('p')
     await click('garage')
     await go()
+    assert.equal(await page.locator('#render').evaluate((canvas) => canvas.width), 1280)
     if (software) {
       await click('weather0')
       await click('start')

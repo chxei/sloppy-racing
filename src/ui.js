@@ -52,7 +52,7 @@ function trackArt(i) {
     ctx = canvas.getContext('2d'),
     track = tracks[i]
   art[i] ??= sky(weather[i ? 0 : 1], !i, !!i).image
-  ctx.drawImage(art[i], 0, i ? 240 : 123, 2048, 525, 0, 0, 800, 240)
+  ctx.drawImage(art[i], 0, i ? 65 : 140, art[i].width, 560, 0, 0, 800, 240)
   ctx.save()
   ctx.translate(665, 120)
   const end = track.get(track.length),

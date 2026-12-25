@@ -48,14 +48,14 @@ export function instruments(canvas, t) {
       tm = r.elapsed,
       wi = r.opts.weather
     if (wi > 1 && wi !== 3 && !r.track.get(a.s).tunnel) {
-      ctx.strokeStyle = '#ffffff88'
-      ctx.lineWidth = wi === 2 ? 1.2 : 3
+      ctx.strokeStyle = '#e0f1ff70'
+      ctx.lineWidth = wi === 2 ? 0.95 : 2.6
       ctx.beginPath()
       for (let i = 0; i < [76, 161, 272][o.quality]; i++) {
-        const x = (461.28 * i + tm * 74) % W,
-          y = (257.3 * i + tm * (wi === 2 ? 920 : 124)) % H
+        const x = ((Math.sin(i * 371.7) * 0.5 + 0.5) * W + tm * (40 + (i % 11))) % W,
+          y = ((i * 17.71) ** 2 + tm * (wi === 2 ? 720 + (i % 281) : 86 + (i % 56))) % H
         ctx.moveTo(x, y)
-        ctx.lineTo(x + (wi === 2 ? -4 : 1), y + (wi === 2 ? 19 : 3))
+        ctx.lineTo(x + (wi === 2 ? -4 : 1), y + (wi === 2 ? 7 + (i % 15) : 1 + (i % 3)))
       }
       ctx.stroke()
     }

@@ -1,14 +1,14 @@
 import * as T from 'three'
 import { model } from './model.js'
-import { sky, reflections, shadowMap } from './art.js'
+import { sky, reflections, shadowMap, glowMap, random } from './art.js'
 import { landscape } from './world.js'
 import { showroom } from './showroom.js'
 import { weather } from './tracks.js'
 import { clamp, mix } from './cars.js'
-import { vec, decal, dispose, solid, mesh } from './mesh.js'
+import { vec, decal, dispose, solid, mesh, texture } from './mesh.js'
 import { fallback } from './software.js'
 
-function course(r, env) {
+function course(r) {
   const t = r.track,
     p = r.player,
     scene = new T.Scene(),
@@ -16,9 +16,15 @@ function course(r, env) {
   const { world, update } = landscape(t)
   scene.add(world)
   scene.fog = new T.FogExp2(0xffffff, 0.002)
-  scene.environment = env
+  // Wrap the landscape around the camera so the horizon stays level through turns.
+  const backdrop = mesh(
+    scene,
+    new T.CylinderGeometry(1000, 1000, 2400, 96, 1, true, Math.PI / 2),
+    new T.MeshBasicMaterial({ side: T.BackSide, depthWrite: false, fog: false }),
+  )
+  backdrop.renderOrder = -1
   const sun = new T.DirectionalLight(0xffffee, 2)
-  const ambient = new T.HemisphereLight(0xf6fbff, 0x928579, 1.3)
+  const ambient = new T.HemisphereLight(0xd9ebff, 0x797889, 1.3)
   sun.castShadow = true
   sun.shadow.camera.left = sun.shadow.camera.bottom = -32
   sun.shadow.camera.right = sun.shadow.camera.top = 32
@@ -29,11 +35,26 @@ function course(r, env) {
   const behind = new T.PointLight(0x00caff, 0, 5)
   scene.add(ambient, sun, sun.target, lights, lights.target, behind)
   const shade = shadowMap()
+  const glow = glowMap()
+  const streak = texture(128, 256, (ctx, w, h) => {
+    const rng = random(7)
+    for (let y = 0; y < h; y++) {
+      ctx.globalAlpha = 0.32 + rng() * 0.68
+      ctx.drawImage(glow.image, 0, y / 2, w, 1, rng() * 16 - 8, y, w, 1)
+    }
+  })
   const fleet = r.actors.map((a) => {
     const m = model(a.c, a === p, a.cop)
     decal(m, shade, 0, 0.024, 0, a.c.width * 1.7, a.c.length * 1.44).rotation.x = -Math.PI / 2
+    const reflections = [-1, 1].map((side) => {
+      const beam = decal(m, streak, side * a.c.width * 0.33, 0.039, a.c.length * 0.5 + 1, 0.82, 3.8)
+      beam.rotation.x = -Math.PI / 2
+      beam.material.blending = T.AdditiveBlending
+      beam.material.color.set(0xff1910)
+      return beam
+    })
     scene.add(m)
-    return m
+    return { m, reflections }
   })
   const marks = Array.from({ length: 144 }, () => {
     const mat = solid(0x13151b)
@@ -45,24 +66,15 @@ function course(r, env) {
   })
   const haze = Array.from({ length: 38 }, () => {
     const m = new T.Sprite(
-      new T.SpriteMaterial({ map: shade, color: 0xdce5e8, transparent: true, depthWrite: false }),
+      new T.SpriteMaterial({ map: glow, color: 0xdce5e8, transparent: true, depthWrite: false }),
     )
     m.visible = false
     scene.add(m)
     return m
   })
-  // Use the shadow's alpha as a soft white sprite.
-  const smoke = new T.CanvasTexture(document.createElement('canvas'))
-  smoke.image.width = smoke.image.height = 128
-  const ctx = smoke.image.getContext('2d')
-  ctx.drawImage(shade.image, 0, 0)
-  ctx.globalCompositeOperation = 'source-in'
-  ctx.fillStyle = '#fff'
-  ctx.fillRect(0, 0, 128, 128)
-  smoke.needsUpdate = true
-  haze.forEach((m) => (m.material.map = smoke))
   let lastWeather = -1,
     lastMark = -20,
+    lastSpray = -20,
     mark = 0,
     particle = 0,
     followX = p.x,
@@ -75,8 +87,15 @@ function course(r, env) {
       const wi = r.opts.weather,
         climate = weather[wi]
       if (wi !== lastWeather) {
-        scene.background?.dispose()
-        scene.background = sky(climate, false, r.opts.track === 1)
+        backdrop.material.map?.dispose()
+        scene.environment?.dispose()
+        const alps = r.opts.track === 1
+        const panorama = sky(climate, false, alps)
+        panorama.wrapS = T.MirroredRepeatWrapping
+        panorama.repeat.set(2, alps ? 2.45 : 2)
+        panorama.offset.y = alps ? -0.88 : -0.85
+        backdrop.material.map = panorama
+        scene.environment = reflections(panorama.image)
         scene.fog.color.set(climate.fog)
         scene.fog.density = 1.48 / climate.haze
         sun.color.set(climate.sun)
@@ -92,11 +111,11 @@ function course(r, env) {
       }
       const time = r.elapsed
       const light = road.tunnel ? 0.12 : 1
-      sun.intensity = (wi < 2 ? 2.6 : 0.92) * light
-      ambient.intensity = road.tunnel ? 0.5 : 1.63
-      scene.environmentIntensity = (level === 0 ? 0.38 : level === 1 ? 0.78 : 1.14) * (0.48 + light * 0.52)
+      sun.intensity = [3.3, 3.7, 0.7, 1.1, 1.5][wi] * light
+      ambient.intensity = road.tunnel ? 0.4 : [1.05, 0.78, 0.95, 1.45, 1.6][wi]
+      scene.environmentIntensity = road.tunnel ? 0.25 : wi === 2 ? 0.8 : 1.18
       sun.target.position.set(...t.point(p.s + 11))
-      sun.position.copy(sun.target.position).add(vec(wi === 1 ? -62 : 45, wi === 1 ? 25 : 73, 27))
+      sun.position.copy(sun.target.position).add(vec(61, wi === 1 ? 24 : 54, -38))
       lights.intensity = road.tunnel ? 395 : wi > 0 ? 130 : 34
       lights.position.set(...t.point(p.s + 2, p.x, 0.82))
       lights.target.position.set(...t.point(p.s + 21, p.x, 0))
@@ -104,7 +123,7 @@ function course(r, env) {
       behind.intensity = p.spray ? 7 : p.braking ? 2.4 : 0
       behind.color.set(p.spray ? 0x00abff : 0xff1345)
       for (let i = 0; i < fleet.length; i++) {
-        const m = fleet[i],
+        const { m, reflections } = fleet[i],
           a = r.actors[i],
           pose = t.get(a.s)
         m.visible = a.s - p.s > -11 && a.s - p.s < 450 && (!a.time || a === p)
@@ -112,29 +131,40 @@ function course(r, env) {
         m.position.set(...t.point(a.s, a.x, 0.033))
         m.rotation.set(Math.atan(pose.grade), -pose.yaw - a.yaw, -pose.bank, 'YXZ')
         m.userData.update(a, time)
+        for (const beam of reflections) {
+          beam.visible = wi === 2 && !pose.tunnel
+          beam.material.opacity = a.braking ? 0.95 : 0.45
+        }
       }
-      if (p.drift > 0.12 && p.s - lastMark > 0.59) {
+      const spray = wi === 2 && !road.tunnel && p.v > 7 && p.s - lastSpray > 0.85
+      const skid = p.drift > 0.12 && p.s - lastMark > 0.59
+      if (skid || spray) {
         for (const sign of [-1, 1]) {
           const x = p.x + sign * p.c.width * 0.4 - p.yaw
-          const m = marks[mark++ % marks.length]
-          m.visible = true
-          m.position.set(...t.point(p.s - p.c.base * 0.5, x, 0.044))
-          m.rotation.set(-Math.PI / 2 + road.grade, -road.yaw - p.yaw, -road.bank, 'YXZ')
-          if (level || mark % 4 < 2) {
+          const pos = t.point(p.s - p.c.base * 0.5, x, 0.044)
+          if (skid) {
+            const m = marks[mark++ % marks.length]
+            m.visible = true
+            m.position.set(...pos)
+            m.rotation.set(-Math.PI / 2 + road.grade, -road.yaw - p.yaw, -road.bank, 'YXZ')
+          }
+          if (level || (skid && mark % 4 < 2)) {
             const f = haze[particle++ % haze.length]
-            f.position.copy(m.position)
+            f.position.set(...pos)
             f.visible = true
             f.userData.born = time
+            f.userData.opacity = skid ? 0.87 : 0.32
           }
         }
-        lastMark = p.s
+        if (skid) lastMark = p.s
+        if (spray) lastSpray = p.s
       }
       for (const f of haze)
         if (f.visible) {
           const life = time - f.userData.born
           f.position.y += delta * 1.22
           f.scale.setScalar(1 + life * 3)
-          f.material.opacity = 0.66 * (1 - life / 0.83)
+          f.material.opacity = f.userData.opacity * (1 - life / 0.83)
           f.visible = life < 0.83
         }
       const speed = clamp(p.v / 86)
@@ -142,14 +172,15 @@ function course(r, env) {
       followX = mix(followX, p.x, rate)
       drift = mix(drift, p.slip, rate)
       const shake = motion ? p.hit * 0.21 * Math.sin(time * 89) : 0
-      const dist = p.c.length * 0.5 + 4.42 + (motion ? speed * 0.33 : 0)
-      const height = 1.92 + p.c.height * 0.47 + (motion ? -p.accel * 0.012 : 0)
+      const dist = p.c.length * 0.5 + 3.91 + (motion ? speed * 0.32 : 0)
+      const height = 1.52 + p.c.height * 0.47 + (motion ? -p.accel * 0.012 : 0)
       camera.position.set(...t.point(p.s - dist, followX - drift * 2 + shake, height + shake))
+      backdrop.position.copy(camera.position)
       target.set(...t.point(p.s + 13, p.x + p.side * 0.29, 0.75))
       camera.lookAt(target)
       camera.rotateZ(-road.bank * 0.46 + (motion ? p.roll * 0.42 + shake * 0.26 : 0))
       camera.aspect = w / h
-      camera.fov = mix(camera.fov, 58 + (motion ? speed * 12 + (p.spray ? 9 : 0) : 5), rate)
+      camera.fov = mix(camera.fov, 56 + (motion ? speed * 11 + (p.spray ? 6 : 0) : 5), rate)
       camera.updateProjectionMatrix()
     },
   }
@@ -159,8 +190,7 @@ export function renderer(canvas) {
   if (!context) return fallback(canvas)
   const gl = new T.WebGLRenderer({ canvas, context })
   gl.shadowMap.type = T.PCFShadowMap
-  const env = reflections(),
-    garage = showroom(env)
+  const garage = showroom()
   // MSAA on a separate framebuffer allows live switching without replacing the canvas.
   const flat = new T.Scene(),
     ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
@@ -179,31 +209,31 @@ export function renderer(canvas) {
       if (run !== r) {
         if (street) {
           dispose(street.scene)
-          street.scene.background.dispose()
+          street.scene.environment.dispose()
           street.scene.traverse((o) => o.shadow?.dispose())
         }
-        street = r ? course(r, env) : null
+        street = r ? course(r) : null
         run = r
       }
       if (opts.quality === 1 && r && delta > 0) {
         elapsed += delta
         frames++
         if (elapsed > 0.87) {
-          scale = clamp(scale + (frames / elapsed < 53 ? -0.095 : frames / elapsed > 58 ? 0.025 : 0), 0.55, 1)
+          scale = clamp(scale + (frames / elapsed < 53 ? -0.075 : frames / elapsed > 58 ? 0.025 : 0), 0.72, 1)
           elapsed = frames = 0
         }
       }
-      const level = opts.quality === 1 ? (scale < 0.7 ? 0 : 1) : opts.quality
+      const level = opts.quality === 1 ? (r && scale < 0.8 ? 0 : 1) : opts.quality
       const pixel =
         Math.min(devicePixelRatio, 3840 / w, 2160 / h) *
-        (opts.quality === 0 ? 0.66 : opts.quality === 1 ? scale : 1)
+        (opts.quality === 0 ? 0.66 : r && opts.quality === 1 ? scale : 1)
       if (canvas.width !== Math.floor(w * pixel) || canvas.height !== Math.floor(h * pixel))
         gl.setSize(w * pixel, h * pixel, false)
       gl.shadowMap.enabled = level > 0
       const active = r ? street : garage
       if (r) street.draw(w, h, level, opts.motion, delta)
-      else garage.draw(c, view, w, h)
-      const samples = [0, 2, 4][level]
+      else garage.draw(c, view, w, h, level)
+      const samples = r ? [0, 2, 4][level] : level ? 4 : 0
       if (target && target.samples !== samples) {
         target.dispose()
         target = null

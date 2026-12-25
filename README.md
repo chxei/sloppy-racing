@@ -4,7 +4,7 @@ An offline, single-player arcade racer for desktop Chrome. Choose **ქა** for
 
 ## Play
 
-Open [docs/index.html](docs/index.html) directly in Chrome. On GitHub, download the raw HTML first. This one file contains the game, Three.js, fonts and all asset generators. No server or runtime install is needed.
+Open [docs/index.html](docs/index.html) directly in Chrome. On GitHub, download the raw HTML first. This one file contains the game, Three.js, fonts, textures and vehicle sprites. No server or runtime install is needed.
 
 **თამაში** — გახსენით `docs/index.html` Chrome-ში, აირჩიეთ **ქა** და დააჭირეთ **დაწყებას**. დახმარებისთვის დააჭირეთ **H**-ს.
 
@@ -55,11 +55,11 @@ npm run browser
 node tests/visual.js
 ```
 
-- **Build** bundles JavaScript with esbuild and embeds styles, WOFF2 fonts and the third-party notices in the standalone HTML. Edit the source, then regenerate the checked-in page.
+- **Build** bundles JavaScript with esbuild and embeds styles, WOFF2 fonts, WebP images and the third-party notices in the standalone HTML. After changing car models or their order, run `node scripts/sprites.js` before `npm run build` to refresh the garage cards and Canvas 2D sprites. The [scenery art notes](assets/README.md) cover the six background and material images.
 - **Unit and regression checks** cover acceleration, top speed, shift safety, drifting, stopping distances, boost, contact, police recovery, record keys and scenery clearance.
 - **Race matrix** runs 16 drivetrains × 2 courses × 5 starting conditions × 2 shift modes × 2 nitro states × 2 police states. The driver supplies explicit gear inputs in manual mode. Every entrant must finish all three sectors within 480 simulated seconds. These accelerated races exercise simulation logic without drawing frames.
 - **Browser checks** use Playwright Chromium to run the actual build in WebGL 2 and forced Canvas 2D with networking disabled. The checks cover engine signal, language and keyboard input, menus, starting and driving, live settings, resolution changes and a complete fallback race with persistence. They also serve the page from a mocked static project path. The test controls the animation clock and does not measure GPU frame rate.
-- **Visual checks** capture seven course viewpoints. Browser and viewpoint screenshots go into ignored `test-results/`.
+- **Visual checks** capture ten course viewpoints across both tracks and all five weather settings. Browser and viewpoint screenshots go into ignored `test-results/`.
 
 ### Code map
 
@@ -77,7 +77,7 @@ Simulation advances in 1/120 second steps. Distances are in metres, velocity in 
 
 ### Graphics and limits
 
-Performance reduces render size, shadows, distance, sampling and particles. Automatic uses frame times to adapt resolution and detail. Quality uses up to 3840 × 2160, higher shadow resolution and multisample antialiasing. F2 shows the actual canvas size and frame rate. A 60 FPS target depends on hardware. Software-rendered Chromium checks cannot establish Windows GPU performance.
+Performance reduces render size, shadows, distance, sampling and particles. Automatic adapts WebGL race resolution from 72% to 100% and restores full resolution in the garage. Quality uses up to 3840 × 2160, higher shadow resolution and multisample antialiasing. F2 shows the actual canvas size and frame rate. A 60 FPS target depends on hardware. Software-rendered Chromium checks cannot establish Windows GPU performance.
 
 Cars are stylized, hand-parameterized meshes with shared construction techniques. The road-relative handling model limits lateral travel, simplifies tires and suspension, and keeps cars moving along the route. Audio is synthesized. Canvas 2D retains the simulation and uses simplified sprites, scenery and a side-view garage. Both courses have fixed layouts.
 

@@ -98,6 +98,8 @@ export function dispose(root) {
     if (o.material) {
       items.add(o.material)
       if (o.material.map) items.add(o.material.map)
+      if (o.material.roughnessMap) items.add(o.material.roughnessMap)
+      if (o.material.bumpMap) items.add(o.material.bumpMap)
     }
     if (o.isInstancedMesh) items.add(o)
   })
