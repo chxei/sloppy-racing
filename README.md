@@ -59,7 +59,7 @@ node tests/visual.js
 - **Unit and regression checks** cover acceleration, top speed, shift safety, drifting, stopping distances, boost, contact, police recovery, record keys and scenery clearance.
 - **Race matrix** runs 13 drivetrains × 2 courses × 5 starting conditions × 2 shift modes × 2 nitro states × 2 police states. The driver supplies explicit gear inputs in manual mode. Every entrant must finish all three sectors within 480 simulated seconds. These accelerated races exercise simulation logic without drawing frames.
 - **Browser checks** use Playwright Chromium to run the actual build in WebGL 2 and forced Canvas 2D with networking disabled. The checks cover engine signal, language and keyboard input, menus, starting and driving, live settings, resolution changes and a complete fallback race with persistence. They also serve the page from a mocked static project path. The test controls the animation clock and does not measure GPU frame rate.
-- **Visual checks** capture ten course viewpoints across both tracks and all five weather settings. Browser and viewpoint screenshots go into ignored `test-results/`.
+- **Visual checks** capture front and rear three-quarter views of every garage car and ten course viewpoints across both tracks and all five weather settings. Browser and viewpoint screenshots go into ignored `test-results/`.
 
 ### Code map
 
@@ -67,7 +67,8 @@ node tests/visual.js
 | --- | --- |
 | `cars.js`, `physics.js` | Vehicle data, torque interpolation, clutch, shifts, load transfer, tire limits and steering |
 | `tracks.js`, `race.js` | Road geometry, weather, racing line, police, contact, order and timing |
-| `mesh.js`, `model.js`, `art.js` | Original car surfaces, details, textures and scenery art |
+| `model.js`, `body.js`, `cabin.js`, `fascia.js`, `lenses.js`, `wheel.js` | Vehicle assembly, body profiles, glazing, bumper details, lamp textures and wheels |
+| `mesh.js`, `art.js` | Shared geometry, texture helpers and scenery art |
 | `world.js`, `render.js`, `showroom.js` | Chunks, instancing, shadows, environment maps, camera, inspection and live graphics |
 | `software.js` | 2D projection when WebGL 2 is unavailable |
 | `audio.js` | Web Audio voices, boost, sirens, impacts, tire noise and garage preview |

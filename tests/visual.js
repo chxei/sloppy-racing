@@ -1,3 +1,4 @@
+import { cars } from '../src/cars.js'
 import { images } from '../scripts/assets.js'
 // Render deliberate viewpoints in the same WebGL renderer without adding release cheats.
 import { chromium } from 'playwright'
@@ -9,6 +10,10 @@ const source = `
   import {race} from './src/race.js'
   import {cars} from './src/cars.js'
   const gl=renderer(document.querySelector('canvas'))
+  window.garage = ([id, angle]) => {
+    gl.draw(cars.find(c=>c.id===id),{angle,elev:.04,zoom:1},null,{quality:2},.017)
+    return gl.type
+  }
   let r
   window.shot=([track,weather,s,id])=>{
     const car=cars.findIndex(c=>c.id===id)
@@ -38,6 +43,18 @@ try {
     images() + '<style>body{margin:0}canvas{width:100%;height:100%}</style><canvas></canvas>',
   )
   await page.addScriptTag({ content: bundle.outputFiles[0].text })
+  for (const { id } of cars) {
+    for (const [view, angle] of [
+      ['front', -2.32],
+      ['rear', -0.87],
+    ]) {
+      assert.equal(await page.evaluate((args) => window.garage(args), [id, angle]), 'WebGL 2')
+      await page.screenshot({
+        path: `test-results/${id}-${view}.png`,
+        clip: { x: 0, y: 90, width: 660, height: 360 },
+      })
+    }
+  }
   for (const [label, args] of Object.entries({
     coastline: [0, 0, 150, 'nc'],
     village: [0, 1, 589, 'f40'],
@@ -54,7 +71,7 @@ try {
     await page.screenshot({ path: 'test-results/' + label + '.png' })
   }
   assert.deepEqual(errors, [])
-  console.log('Ten WebGL course views captured')
+  console.log('Front and rear garage views for every car and ten WebGL course views captured')
 } finally {
   await browser.close()
 }

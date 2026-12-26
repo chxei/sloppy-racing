@@ -61,12 +61,14 @@ export function bake(parent) {
     const g = child.geometry
     g.applyMatrix4(child.matrix)
     if (!bins.has(child.material)) bins.set(child.material, [])
-    bins.get(child.material).push(g.index ? g.toNonIndexed() : g)
+    bins.get(child.material).push(g)
     parent.remove(child)
-    g.dispose()
   }
   for (const [material, geos] of bins) {
-    const m = mesh(parent, mergeGeometries(geos), material)
+    // Preserve shared grid vertices when every geometry in the batch is indexed.
+    const batch = geos.every((g) => g.index) ? geos : geos.map((g) => (g.index ? g.toNonIndexed() : g))
+    const m = mesh(parent, mergeGeometries(batch), material)
+    for (const g of geos) g.dispose()
     m.castShadow = true
     m.receiveShadow = true
   }
